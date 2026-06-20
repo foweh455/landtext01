@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verto — Variable Type Foundry</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL,CRSV,MONO@-15..0,300..1000,0..1,0..1,0..1&display=swap');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+:root {
+    --s1: 8px;  --s2: 16px; --s3: 24px; --s4: 40px;
+    --s5: 64px; --s6: 96px; --s7: 140px;
+    --gutter: clamp(20px, 4vw, 88px);
+    --maxw: 1480px;
+    --section-y: clamp(88px, 11vh, 168px);
+    --measure-body: 56ch;
+    --bg: #0c0d0c;
+    --bg-2: #161816;
+    --fg: #ece9e2;
+    --fg-dim: #8c8b84;
+    --line: rgba(236,233,226,0.12);
+    --accent: #d6f25a;
+    --accent-dark: #bcd93f;
+    --accent-ink: var(--accent);   /* accent used as TEXT (theme-aware for contrast) */
+    --fs-hero: clamp(3rem, 12vw, 12rem);
+    --fs-h2: clamp(1.8rem, 4vw, 3.4rem);
+    --fs-body: 1.05rem;
+    --fs-label: 0.72rem;
+    --radius: 14px;
+    --radius-lg: 26px;
+    --glass-bg: color-mix(in srgb, var(--bg-2) 55%, transparent);
+    --glass-brd: color-mix(in srgb, var(--fg) 16%, transparent);
+    --glass-shadow: 0 10px 34px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.10);
+}
+body.light {
+    --bg: #f3f1ea; --bg-2: #e7e4da; --fg: #15160f; --fg-dim: #54534a;
+    --line: rgba(21,22,15,0.14);
+    --accent-ink: #46570c;   /* dark olive — readable chartreuse-family text on light bg (~7:1) */
+}
+
+body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'Recursive', system-ui, sans-serif;
+    font-variation-settings: 'wght' 400, 'slnt' 0, 'CASL' 0, 'MONO' 0, 'CRSV' 0;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+    transition: background .5s ease, color .5s ease;
+}
+html { overflow-x: clip; }
+
+.wrap { width:100%; max-width:var(--maxw); margin-inline:auto; padding-inline:var(--gutter); }
+.grid { display:grid; grid-template-columns:repeat(12,1fr); gap:var(--s3); }
+section { padding-block:var(--section-y); }
+
+.eyebrow {
+    font-variation-settings:'MONO' 1;
+    font-size:var(--fs-label);
+    letter-spacing:0.22em;
+    text-transform:uppercase;
+    color:var(--accent-ink);
+}
+
+.section-head { margin-bottom:var(--s4); }
+.section-head h2 {
+    font-size:var(--fs-h2);
+    font-variation-settings:'wght' 760;
+    letter-spacing:-0.02em;
+    margin-top:var(--s2);
+    line-height:1.02;
+}
+
+.pill-btn {
+    font-variation-settings:'MONO' 1;
+    font-size:0.78rem;
+    letter-spacing:0.06em;
+    padding:11px 20px;
+    border-radius:999px;
+    border:1px solid var(--glass-brd);
+    background:var(--glass-bg);
+    backdrop-filter:blur(12px) saturate(140%);
+    -webkit-backdrop-filter:blur(12px) saturate(140%);
+    color:var(--fg);
+    cursor:pointer;
+    transition:all .3s;
+}
+.pill-btn:hover { background:var(--fg); color:var(--bg); }
+.pill-btn.solid { background:var(--accent); color:#0c0d0c; border-color:var(--accent-ink); }
+.pill-btn.solid:hover { background:var(--accent-dark); border-color:var(--accent-dark); color:#0c0d0c; }
+
+.reveal { opacity:0; transform:translateY(24px);
+    transition: opacity .8s cubic-bezier(0.22,1,0.36,1), transform .8s cubic-bezier(0.22,1,0.36,1); }
+.reveal.is-visible { opacity:1; transform:translateY(0); }
+@media (prefers-reduced-motion: reduce){ .reveal{ transition:none; opacity:1; transform:none; } }
+
+/* ---------- shared slider control ---------- */
+.ctl { display:flex; flex-direction:column; gap:var(--s1); min-width:160px; }
+.ctl span { display:flex; justify-content:space-between; align-items:center;
+    font-variation-settings:'MONO' 1; font-size:var(--fs-label); letter-spacing:0.12em; text-transform:uppercase; color:var(--fg-dim); }
+.ctl i { color:var(--accent-ink); font-style:normal; }
+input[type=range].axis-slider, input[type=range].compose-weight, input[type=range].compose-size {
+    appearance:none; -webkit-appearance:none; width:100%; height:2px; background:var(--line); cursor:pointer; }
+input[type=range].axis-slider::-webkit-slider-thumb, input[type=range].compose-weight::-webkit-slider-thumb, input[type=range].compose-size::-webkit-slider-thumb {
+    -webkit-appearance:none; appearance:none; width:16px; height:16px; border-radius:50%; background:var(--accent); cursor:pointer; }
+input[type=range].axis-slider::-moz-range-thumb, input[type=range].compose-weight::-moz-range-thumb, input[type=range].compose-size::-moz-range-thumb {
+    width:16px; height:16px; border:none; border-radius:50%; background:var(--accent); cursor:pointer; }
+
+/* ---------- header ---------- */
+.site-header { position:sticky; top:0; z-index:100; background:color-mix(in srgb, var(--bg) 70%, transparent);
+    backdrop-filter:blur(18px) saturate(150%); -webkit-backdrop-filter:blur(18px) saturate(150%);
+    border-bottom:1px solid var(--glass-brd); }
+.header-row { display:flex; align-items:center; justify-content:space-between; gap:var(--s4); padding-block:var(--s2); }
+.brand { flex:0 0 auto; font-variation-settings:'wght' 800,'MONO' 1; font-size:1.25rem; letter-spacing:-0.02em;
+    text-decoration:none; color:var(--fg); display:inline-flex; align-items:center; gap:6px; }
+.brand-mark { color:var(--accent-ink); font-size:0.7em; }
+.nav-links { display:flex; align-items:center; gap:var(--s4); flex-wrap:nowrap; }
+.nav-links a { font-variation-settings:'MONO' 1; font-size:0.78rem; letter-spacing:0.08em; text-transform:uppercase;
+    color:var(--fg-dim); text-decoration:none; white-space:nowrap; transition:color .3s; }
+.nav-links a:hover { color:var(--accent-ink); }
+.header-actions { display:flex; align-items:center; gap:var(--s2); flex:0 0 auto; }
+.theme-toggle { font-variation-settings:'MONO' 1; font-size:0.72rem; letter-spacing:0.1em; text-transform:uppercase;
+    background:var(--glass-bg); backdrop-filter:blur(12px) saturate(140%); -webkit-backdrop-filter:blur(12px) saturate(140%);
+    border:1px solid var(--glass-brd); color:var(--fg); border-radius:999px; padding:9px 14px; cursor:pointer; transition:all .3s; }
+.theme-toggle:hover { border-color:var(--accent-ink); color:var(--accent-ink); }
+.header-actions .pill-btn { white-space:nowrap; }
+@media (max-width:860px){ .nav-links { display:none; } }
+
+/* ---------- hero ---------- */
+.hero { min-height:100svh; display:flex; align-items:center; width:100%; padding-block:var(--s7); position:relative; }
+.hero .eyebrow { margin-bottom:var(--s4); }
+.kinetic {
+    font-size:var(--fs-hero);
+    line-height:0.92;
+    letter-spacing:-0.03em;
+    padding-bottom:0.22em;   /* room so descenders (y, g) keep their image/gradient fill */
+    font-variation-settings:'wght' 650,'slnt' -7;
+    background-image: url("https://api.getlayers.ai/storage/v1/object/public/public/assets/verto-PLACEHOLDER/ink.jpg");
+    background-size: 160% auto;
+    background-position: 50% 50%;
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+    transition: background-position .12s ease-out;
+}
+body.no-fill .kinetic {
+    background-image: linear-gradient(120deg, #d6f25a 0%, #ece9e2 46%, #7c7e58 100%);
+    background-size: 200% auto;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+}
+body.light.no-fill .kinetic {
+    background-image: linear-gradient(120deg, #15160f 0%, #3a4a14 45%, #6e7d1f 100%);
+}
+.hero-foot { display:flex; justify-content:space-between; align-items:flex-end; gap:var(--s4);
+    margin-top:var(--s4); border-top:1px solid var(--line); padding-top:var(--s3); }
+.hero-sub { max-width:var(--measure-body); color:var(--fg-dim); font-size:var(--fs-body); }
+.hero-hud { font-variation-settings:'MONO' 1; color:var(--accent-ink); font-size:1rem; letter-spacing:0.04em; white-space:nowrap;
+    padding:10px 18px; border-radius:999px; background:var(--glass-bg);
+    backdrop-filter:blur(14px) saturate(150%); -webkit-backdrop-filter:blur(14px) saturate(150%);
+    border:1px solid var(--glass-brd); box-shadow:var(--glass-shadow); }
+
+/* ---------- ticker ---------- */
+.ticker { border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+    padding-block:var(--s3); overflow:hidden; width:100%; }
+.ticker-track { display:flex; width:max-content; animation:marquee 32s linear infinite; }
+.ticker:hover .ticker-track { animation-play-state:paused; }
+.ticker-track span { flex:0 0 auto; font-variation-settings:'MONO' 1; text-transform:uppercase; color:var(--fg-dim);
+    font-size:var(--fs-label); letter-spacing:0.2em; white-space:nowrap; padding-inline:var(--s2); }
+.ticker-track span b { color:var(--accent-ink); font-weight:inherit; }
+@keyframes marquee { 0% { transform:translateX(0); } 100% { transform:translateX(-50%); } }
+
+/* ---------- poster composer ---------- */
+.stage { position:relative; aspect-ratio:16/9; width:100%; border:1px solid var(--glass-brd); border-radius:var(--radius-lg);
+    overflow:hidden; background:var(--bg-2) center/cover no-repeat; box-shadow:var(--glass-shadow); }
+.stage-text { position:absolute; left:8%; top:30%; font-variation-settings:'wght' 700; font-size:88px; line-height:0.95;
+    color:#ece9e2; cursor:grab; outline:none; text-shadow:0 2px 20px rgba(0,0,0,0.35); user-select:none; }
+.stage-text:focus, .stage-text:active { cursor:grabbing; }
+.composer-controls { display:flex; align-items:center; gap:var(--s4); flex-wrap:wrap; margin-top:var(--s3);
+    padding:var(--s3); border-radius:var(--radius-lg); background:var(--glass-bg);
+    backdrop-filter:blur(16px) saturate(150%); -webkit-backdrop-filter:blur(16px) saturate(150%);
+    border:1px solid var(--glass-brd); box-shadow:var(--glass-shadow); }
+.bg-picker { display:flex; gap:var(--s1); }
+.bg-thumb { width:46px; height:46px; border-radius:16px; border:1px solid var(--glass-brd);
+    background-size:cover; background-position:center; cursor:pointer; transition:border-color .3s, transform .2s; }
+.bg-thumb:hover { transform:translateY(-2px); }
+.bg-thumb.active { border:2px solid var(--accent); }
+.swatches { display:flex; gap:var(--s1); }
+.swatch { width:26px; height:26px; border-radius:50%; border:1px solid var(--line); cursor:pointer; }
+.compose-hint { color:var(--fg-dim); font-size:var(--fs-body); margin-top:var(--s3); }
+
+/* ---------- before/after ---------- */
+.compare { --split:50%; position:relative; width:100%; aspect-ratio:16/10;
+    border:1px solid var(--glass-brd); border-radius:var(--radius-lg); overflow:hidden; cursor:ew-resize;
+    background:var(--bg-2); box-shadow:var(--glass-shadow); }
+.compare-img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; user-select:none; -webkit-user-drag:none; }
+.compare-img.after { clip-path: inset(0 calc(100% - var(--split)) 0 0); }
+.compare-divider { position:absolute; top:0; bottom:0; left:var(--split); width:2px; background:var(--accent); transform:translateX(-1px); }
+.compare-handle { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:44px; height:44px; border-radius:50%; background:var(--accent); color:var(--bg);
+    display:grid; place-items:center; font-size:1rem;
+    box-shadow:0 6px 22px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.45); }
+.compare-tag { position:absolute; bottom:var(--s2); font-variation-settings:'MONO' 1; font-size:0.7rem;
+    text-transform:uppercase; letter-spacing:0.1em; padding:6px 12px; border-radius:999px;
+    border:1px solid var(--glass-brd); backdrop-filter:blur(12px) saturate(140%); -webkit-backdrop-filter:blur(12px) saturate(140%);
+    background:color-mix(in srgb,var(--bg) 55%,transparent); }
+.tag-a { left:var(--s2); } .tag-b { right:var(--s2); color:var(--accent-ink); }
+
+/* ---------- poster wall ---------- */
+.wall { display:flex; gap:var(--s3); overflow-x:auto; overflow-y:visible;
+    justify-content:safe center;
+    padding:var(--s3) var(--gutter) var(--s4);
+    scroll-padding-left:var(--gutter);
+    scroll-snap-type:x proximity; cursor:grab; }
+.wall::-webkit-scrollbar { display:none; }
+.wall { scrollbar-width:none; }
+.wall:active { cursor:grabbing; }
+.poster { flex:0 0 min(72vw,420px); scroll-snap-align:start; position:relative; z-index:1; border:1px solid var(--glass-brd);
+    border-radius:var(--radius-lg); overflow:hidden; background:var(--bg-2); transition:transform .2s ease;
+    transform-style:preserve-3d; will-change:transform; box-shadow:var(--glass-shadow); }
+.poster:hover { z-index:5; }
+.poster img { width:100%; aspect-ratio:3/4; object-fit:cover; display:block; -webkit-user-drag:none; }
+.poster-cap { position:absolute; bottom:var(--s2); left:var(--s2); font-variation-settings:'MONO' 1; font-size:0.7rem;
+    text-transform:uppercase; letter-spacing:0.1em; color:var(--accent-ink); padding:6px 12px; border-radius:999px;
+    border:1px solid var(--glass-brd); backdrop-filter:blur(12px) saturate(140%); -webkit-backdrop-filter:blur(12px) saturate(140%);
+    background:color-mix(in srgb,var(--bg) 55%,transparent); z-index:2; }
+/* fallback specimen glyphs when poster photos are missing */
+.poster.is-fallback::after { content:'Aa'; position:absolute; inset:0; display:grid; place-items:center;
+    font-size:5rem; font-variation-settings:'wght' 800; color:rgba(12,13,12,0.72); pointer-events:none; }
+.poster.is-fallback:nth-child(2)::after { content:'Rg'; }
+.poster.is-fallback:nth-child(3)::after { content:'Qy'; }
+.poster.is-fallback:nth-child(4)::after { content:'0123'; }
+
+/* ---------- tester ---------- */
+.tester { border:1px solid var(--glass-brd); border-radius:var(--radius-lg); background:var(--glass-bg);
+    backdrop-filter:blur(16px) saturate(150%); -webkit-backdrop-filter:blur(16px) saturate(150%);
+    box-shadow:var(--glass-shadow); padding:var(--s4); }
+.tester-preview {
+    min-height:160px; outline:none; border-bottom:1px dashed var(--line);
+    padding-bottom:var(--s3); cursor:text; word-break:break-word;
+    font-size:72px; line-height:1.05; font-variation-settings:'wght' 400,'slnt' 0,'CASL' 0,'MONO' 0;
+}
+.tester-preview:focus { border-bottom-color:var(--accent-ink); }
+.tester-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:var(--s3); margin-top:var(--s4); }
+.tester-bar { display:flex; gap:var(--s2); margin-top:var(--s4); flex-wrap:wrap; }
+
+/* ---------- glyphs ---------- */
+.glyph-layout { align-items:start; }
+.glyph-detail { grid-column:1 / 5; position:sticky; top:120px; }
+.glyph-detail .eyebrow { margin-bottom:var(--s3); }
+.glyph-hero { font-size:clamp(6rem,16vw,14rem); font-variation-settings:'wght' 800; line-height:1; }
+.glyph-code { font-variation-settings:'MONO' 1; color:var(--accent-ink); letter-spacing:0.1em; margin-top:var(--s2); }
+.glyph-note { color:var(--fg-dim); font-size:var(--fs-body); margin-top:var(--s3); max-width:var(--measure-body); }
+.glyph-grid { grid-column:5 / 13; display:grid; grid-template-columns:repeat(auto-fill,minmax(64px,1fr));
+    gap:1px; background:var(--line); border:1px solid var(--glass-brd); border-radius:var(--radius-lg);
+    overflow:hidden; box-shadow:var(--glass-shadow); }
+.glyph-cell { background:var(--bg); aspect-ratio:1; display:grid; place-items:center;
+    font-size:1.8rem; color:var(--fg); border:none; cursor:pointer; transition:background .2s,color .2s; }
+.glyph-cell:hover { background:var(--accent); color:var(--bg); }
+.glyph-cell.active { background:var(--accent); color:var(--bg); }
+@media (max-width:860px){
+    .glyph-detail { grid-column:1 / -1; position:static; }
+    .glyph-grid { grid-column:1 / -1; }
+}
+
+/* ---------- waterfall ---------- */
+.wf-track { position:relative; height:36px; margin-block:var(--s4); cursor:grab; }
+.wf-track:active { cursor:grabbing; }
+.wf-line { position:absolute; top:50%; left:0; right:0; height:4px; transform:translateY(-50%); background:var(--line); }
+.wf-handle { position:absolute; top:50%; left:40%; transform:translate(-50%,-50%);
+    width:22px; height:22px; border-radius:50%; background:var(--bg); border:2px solid var(--accent); }
+.waterfall { --wf-scale:1; }
+.wf-row { font-size:calc(var(--row) * var(--wf-scale)); font-variation-settings:'wght' var(--w);
+    line-height:1.1; border-top:1px solid var(--line); padding-block:var(--s2); }
+
+/* ---------- axes ---------- */
+.axes-row { display:flex; gap:var(--s2); flex-wrap:wrap; }
+.axis-chip { font-variation-settings:'MONO' 1; font-size:var(--fs-label); letter-spacing:0.1em; text-transform:uppercase;
+    padding:11px 18px; border:1px solid var(--glass-brd); border-radius:999px;
+    background:var(--glass-bg); backdrop-filter:blur(12px) saturate(140%); -webkit-backdrop-filter:blur(12px) saturate(140%);
+    color:var(--fg); cursor:pointer; transition:all .3s; }
+.axis-chip.active { background:var(--accent); color:var(--bg); border-color:var(--accent-ink); }
+.axis-sample { font-size:clamp(3rem,9vw,8rem); margin-top:var(--s4); line-height:1;
+    transition:font-variation-settings .6s cubic-bezier(0.22,1,0.36,1); font-variation-settings:'wght' 400; }
+
+/* ---------- named instances ---------- */
+.instances { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:1px; background:var(--line);
+    border:1px solid var(--glass-brd); border-radius:var(--radius-lg); overflow:hidden; box-shadow:var(--glass-shadow); }
+.instance { padding:var(--s3); background:var(--bg); }
+.instance .inst-word { font-size:2.4rem; line-height:1; }
+.instance .inst-label { font-variation-settings:'MONO' 1; font-size:var(--fs-label); letter-spacing:0.12em;
+    text-transform:uppercase; color:var(--fg-dim); margin-top:var(--s2); }
+
+/* ---------- footer ---------- */
+.site-footer { position:relative; z-index:2; background:var(--bg-2); border-top:1px solid var(--line); padding-block:var(--s6); }
+.footer-row { display:flex; justify-content:space-between; gap:var(--s5); flex-wrap:wrap; }
+.footer-left { max-width:var(--measure-body); }
+.footer-left .foot-line { font-size:1.6rem; font-variation-settings:'wght' 600; letter-spacing:-0.01em; }
+.foot-form { display:flex; gap:var(--s2); align-items:flex-end; margin-top:var(--s3); flex-wrap:wrap; }
+.foot-email { background:transparent; border:none; border-bottom:1px solid var(--line); color:var(--fg);
+    font-family:inherit; font-size:var(--fs-body); padding:8px 2px; min-width:240px; outline:none; transition:border-color .3s; }
+.foot-email:focus { border-bottom-color:var(--accent-ink); }
+.footer-right { font-variation-settings:'MONO' 1; font-size:var(--fs-label); letter-spacing:0.12em;
+    text-transform:uppercase; color:var(--fg-dim); display:flex; flex-direction:column; gap:var(--s2); text-align:right; }
+.footer-right span:first-child { color:var(--fg); }
+
+@media (max-width:860px){
+    .grid { grid-template-columns:1fr; }
+    .hero-foot { flex-direction:column; align-items:flex-start; }
+    .footer-right { text-align:left; }
+}
+</style>
+</head>
+<body>
+
+<!-- 1. HEADER -->
+<header class="site-header"><div class="wrap header-row">
+    <a class="brand" href="#">Verto<span class="brand-mark">●</span></a>
+    <nav class="nav-links"><a href="#compose">Composer</a><a href="#wall">Specimens</a><a href="#tester">Playground</a><a href="#glyphs">Glyphs</a><a href="#license">License</a></nav>
+    <div class="header-actions">
+        <button class="theme-toggle" aria-label="Toggle theme">Light</button>
+        <button class="pill-btn solid">Buy the family</button>
+    </div>
+</div></header>
+
+<!-- 2. HERO -->
+<section class="hero">
+    <div class="wrap">
+        <p class="eyebrow reveal">Verto Variable · one family, five axes</p>
+        <h1 class="kinetic reveal">Type that<br>moves with<br>you.</h1>
+        <div class="hero-foot reveal">
+            <p class="hero-sub">A variable typeface engineered to flex from hairline to black, upright to slanted, sans to mono. The headline is filled with a living image — move your cursor to pan it and bend the letters.</p>
+            <p class="hero-hud">wght 650 · slnt -7</p>
+        </div>
+    </div>
+</section>
+
+<!-- 3. TICKER -->
+<div class="ticker">
+    <div class="ticker-track">
+        <span><b>Verto</b> — 5 axes — 9 named instances — 840 glyphs — variable — <b>Verto</b> — opentype — hinted — kerned — <b>Verto</b> — 5 axes — 9 named instances — 840 glyphs — variable — <b>Verto</b> — opentype — hinted — kerned — <b>Verto</b> — 5 axes — 9 named instances — 840 glyphs — variable — <b>Verto</b> — opentype — hinted — kerned — <b>Verto</b> — 5 axes — 9 named instances — 840 glyphs — variable — <b>Verto</b> — opentype — hinted — kerned — <b>Verto</b> — 5 axes — 9 named instances — 840 glyphs — variable — <b>Verto</b> — opentype — hinted — kerned — <b>Verto</b> — 5 axes — 9 named instances — 840 glyphs — variable — <b>Verto</b> — opentype — hinted — kerned — </span>
+        <span><b>Verto</b> — 5 axes — 9 named instances — 840 glyphs — variable — <b>Verto</b> — opentype — hinted — kerned — <b>Verto</b> — 5 axes — 9 named instances — 840 glyphs — variable — <b>Verto</b> — opentype — hinted — kerned — <b>Verto</b> — 5 axes — 9 named instances — 840 glyphs — variable — <b>Verto</b> — opentype — hinted — kerned — <b>Verto</b> — 5 axes — 9 named instances — 840 glyphs — variable — <b>Verto</b> — opentype — hinted — kerned — <b>Verto</b> — 5 axes — 9 named instances — 840 glyphs — variable — <b>Verto</b> — opentype — hinted — kerned — <b>Verto</b> — 5 axes — 9 named instances — 840 glyphs — variable — <b>Verto</b> — opentype — hinted — kerned — </span>
+    </div>
+</div>
+
+<!-- 4. POSTER COMPOSER -->
+<section id="compose"><div class="wrap">
+    <div class="section-head reveal"><p class="eyebrow">Composer</p><h2>Set it on a poster.</h2></div>
+    <div class="composer reveal">
+        <div class="stage" id="stage">
+            <div class="stage-text" contenteditable="true" spellcheck="false">VERTO</div>
+        </div>
+        <div class="composer-controls">
+            <div class="bg-picker">
+                <button class="bg-thumb active" data-bg="poster1.jpg" aria-label="Background 1"></button>
+                <button class="bg-thumb" data-bg="poster2.jpg" aria-label="Background 2"></button>
+                <button class="bg-thumb" data-bg="poster3.jpg" aria-label="Background 3"></button>
+                <button class="bg-thumb" data-bg="poster4.jpg" aria-label="Background 4"></button>
+            </div>
+            <label class="ctl"><span>Weight<i class="cv-w">700</i></span><input class="compose-weight" type="range" min="300" max="1000" value="700" step="1"></label>
+            <label class="ctl"><span>Size<i class="cv-s">88</i></span><input class="compose-size" type="range" min="32" max="180" value="88" step="1"></label>
+            <div class="swatches"><button class="swatch" data-color="#ece9e2" style="background:#ece9e2"></button><button class="swatch" data-color="#d6f25a" style="background:#d6f25a"></button><button class="swatch" data-color="#0c0d0c" style="background:#0c0d0c"></button></div>
+            <button class="randomize pill-btn solid">Shuffle layout</button>
+        </div>
+        <p class="compose-hint">Type your word · drag it across the photo · swap the background.</p>
+    </div>
+</div></section>
+
+<!-- 5. BEFORE / AFTER -->
+<section id="wild"><div class="wrap">
+    <div class="section-head reveal"><p class="eyebrow">In the wild</p><h2>Before Verto. After Verto.</h2></div>
+    <div class="compare reveal" id="compare">
+        <img class="compare-img" src="https://api.getlayers.ai/storage/v1/object/public/public/assets/verto-PLACEHOLDER/wild-a.jpg" alt="Layout in a generic typeface">
+        <img class="compare-img after" src="https://api.getlayers.ai/storage/v1/object/public/public/assets/verto-PLACEHOLDER/wild-b.jpg" alt="Same layout set in Verto">
+        <div class="compare-divider"><span class="compare-handle">⟷</span></div>
+        <span class="compare-tag tag-a">Generic</span>
+        <span class="compare-tag tag-b">Verto</span>
+    </div>
+</div></section>
+
+<!-- 6. POSTER WALL -->
+<section id="wall"><div class="wrap">
+    <div class="section-head reveal"><p class="eyebrow">Specimens</p><h2>Verto, applied.</h2></div>
+</div>
+<div class="wall reveal" id="wall-track">
+    <article class="poster"><img src="https://api.getlayers.ai/storage/v1/object/public/public/assets/verto-PLACEHOLDER/poster1.jpg" alt="Poster set in Verto"><span class="poster-cap">Display · 1000</span></article>
+    <article class="poster"><img src="https://api.getlayers.ai/storage/v1/object/public/public/assets/verto-PLACEHOLDER/poster2.jpg" alt="Editorial spread set in Verto"><span class="poster-cap">Editorial · 400</span></article>
+    <article class="poster"><img src="https://api.getlayers.ai/storage/v1/object/public/public/assets/verto-PLACEHOLDER/poster3.jpg" alt="Packaging set in Verto"><span class="poster-cap">Packaging · 600</span></article>
+    <article class="poster"><img src="https://api.getlayers.ai/storage/v1/object/public/public/assets/verto-PLACEHOLDER/poster4.jpg" alt="Signage set in Verto"><span class="poster-cap">Signage · 800</span></article>
+</div></section>
+
+<!-- 7. TYPE TESTER -->
+<section id="tester"><div class="wrap">
+    <div class="section-head reveal"><p class="eyebrow">Playground</p><h2>Bend it yourself.</h2></div>
+    <div class="tester reveal">
+        <div class="tester-preview" contenteditable="true" spellcheck="false">The quick brown fox jumps over the lazy dog.</div>
+        <div class="tester-controls">
+            <label class="ctl"><span>Weight<i class="slider-val">400</i></span><input class="axis-slider" data-key="wght" type="range" min="300" max="1000" value="400" step="1"></label>
+            <label class="ctl"><span>Slant<i class="slider-val">0</i></span><input class="axis-slider" data-key="slnt" type="range" min="-15" max="0" value="0" step="1"></label>
+            <label class="ctl"><span>Casual<i class="slider-val">0</i></span><input class="axis-slider" data-key="CASL" type="range" min="0" max="1" value="0" step="0.01"></label>
+            <label class="ctl"><span>Mono<i class="slider-val">0</i></span><input class="axis-slider" data-key="MONO" type="range" min="0" max="1" value="0" step="0.01"></label>
+            <label class="ctl"><span>Size<i class="slider-val">72</i></span><input class="axis-slider" data-key="size" type="range" min="24" max="160" value="72" step="1"></label>
+            <label class="ctl"><span>Tracking<i class="slider-val">0.00em</i></span><input class="axis-slider" data-key="track" type="range" min="-0.05" max="0.3" value="0" step="0.01"></label>
+            <label class="ctl"><span>Leading<i class="slider-val">1.05</i></span><input class="axis-slider" data-key="leading" type="range" min="0.85" max="2" value="1.05" step="0.01"></label>
+        </div>
+        <div class="tester-bar">
+            <button class="tester-play pill-btn">Animate axes</button>
+            <button class="tester-shuffle pill-btn">Shuffle pangram</button>
+            <button class="tester-copy pill-btn solid">Copy CSS</button>
+        </div>
+    </div>
+</div></section>
+
+<!-- 8. GLYPH GRID -->
+<section id="glyphs"><div class="wrap grid glyph-layout">
+    <div class="glyph-detail reveal">
+        <p class="eyebrow">Glyphs</p>
+        <div class="glyph-hero">A</div>
+        <p class="glyph-code">U+0041</p>
+        <p class="glyph-note">840 glyphs · Latin Extended · click any cell.</p>
+    </div>
+    <div class="glyph-grid reveal"></div>
+</div></section>
+
+<!-- 9. WATERFALL -->
+<section id="waterfall"><div class="wrap">
+    <div class="section-head reveal"><p class="eyebrow">Specimen</p><h2>From caption to cover.</h2></div>
+    <div class="wf-track reveal" role="slider" tabindex="0" aria-label="Scale the waterfall"><div class="wf-line"></div><div class="wf-handle"></div></div>
+    <div class="waterfall reveal">
+        <p class="wf-row" style="--row:20px;  --w:300;">Hairline 300 — Verto bends to the breakpoint.</p>
+        <p class="wf-row" style="--row:32px;  --w:400;">Regular 400 — set the body, keep the rhythm.</p>
+        <p class="wf-row" style="--row:52px;  --w:600;">SemiBold 600 — confident subheads.</p>
+        <p class="wf-row" style="--row:84px;  --w:800;">ExtraBold 800 — covers and posters.</p>
+        <p class="wf-row" style="--row:128px; --w:1000;">Black 1000.</p>
+    </div>
+</div></section>
+
+<!-- 10. AXES -->
+<section id="axes"><div class="wrap">
+    <div class="section-head reveal"><p class="eyebrow">Axes</p><h2>Five ways to move.</h2></div>
+    <div class="axes-row reveal">
+        <button class="axis-chip active" data-demo="'wght' 400, 'slnt' 0, 'CASL' 0, 'MONO' 0">Reset</button>
+        <button class="axis-chip" data-demo="'wght' 1000, 'slnt' 0, 'CASL' 0, 'MONO' 0">Weight 300–1000</button>
+        <button class="axis-chip" data-demo="'wght' 500, 'slnt' -15, 'CASL' 0, 'MONO' 0">Slant 0→-15</button>
+        <button class="axis-chip" data-demo="'wght' 500, 'slnt' 0, 'CASL' 1, 'MONO' 0">Casual 0→1</button>
+        <button class="axis-chip" data-demo="'wght' 500, 'slnt' 0, 'CASL' 0, 'MONO' 1">Mono 0→1</button>
+    </div>
+    <p class="axis-sample reveal">Handgloves</p>
+</div></section>
+
+<!-- 11. NAMED INSTANCES -->
+<section id="instances"><div class="wrap">
+    <div class="section-head reveal"><p class="eyebrow">Named instances</p><h2>Nine on the grid.</h2></div>
+    <div class="instances reveal">
+        <div class="instance"><div class="inst-word" style="font-variation-settings:'wght' 300;">Verto</div><div class="inst-label">Thin · 300</div></div>
+        <div class="instance"><div class="inst-word" style="font-variation-settings:'wght' 350;">Verto</div><div class="inst-label">Light · 350</div></div>
+        <div class="instance"><div class="inst-word" style="font-variation-settings:'wght' 400;">Verto</div><div class="inst-label">Regular · 400</div></div>
+        <div class="instance"><div class="inst-word" style="font-variation-settings:'wght' 500;">Verto</div><div class="inst-label">Medium · 500</div></div>
+        <div class="instance"><div class="inst-word" style="font-variation-settings:'wght' 600;">Verto</div><div class="inst-label">SemiBold · 600</div></div>
+        <div class="instance"><div class="inst-word" style="font-variation-settings:'wght' 700;">Verto</div><div class="inst-label">Bold · 700</div></div>
+        <div class="instance"><div class="inst-word" style="font-variation-settings:'wght' 800;">Verto</div><div class="inst-label">ExtraBold · 800</div></div>
+        <div class="instance"><div class="inst-word" style="font-variation-settings:'wght' 900;">Verto</div><div class="inst-label">Black · 900</div></div>
+        <div class="instance"><div class="inst-word" style="font-variation-settings:'wght' 1000;">Verto</div><div class="inst-label">Ultra · 1000</div></div>
+    </div>
+</div></section>
+
+<!-- 12. FOOTER -->
+<footer class="site-footer"><div class="wrap footer-row">
+    <div class="footer-left reveal">
+        <p class="foot-line">One family. Infinite weights.</p>
+        <div class="foot-form">
+            <input class="foot-email" type="email" placeholder="you@studio.com" aria-label="Email">
+            <button class="pill-btn solid">Get the trial</button>
+        </div>
+    </div>
+    <div class="footer-right reveal" id="license">
+        <span>Desktop + Web license</span>
+        <span>9 named instances</span>
+        <span>© 2026 Verto Type Foundry</span>
+    </div>
+</div></footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const ASSET = 'https://api.getlayers.ai/storage/v1/object/public/public/assets/verto-PLACEHOLDER';
+    const clamp01 = v => Math.min(Math.max(v,0),1);
+
+    /* graceful image fallbacks — on-brand gradients shown if a photo 404s */
+    const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    const POSTER_GRAD = {
+        'poster1.jpg':'linear-gradient(135deg,#1b1e16,#3c4530 45%,#d6f25a 130%)',
+        'poster2.jpg':'linear-gradient(160deg,#0c0d0c,#2c2d33 55%,#ece9e2 140%)',
+        'poster3.jpg':'radial-gradient(circle at 32% 28%,#bcd93f,#2a3020 45%,#0c0d0c 92%)',
+        'poster4.jpg':'linear-gradient(205deg,#161816,#494a36 55%,#d6f25a 150%)'
+    };
+    const gradFor = n => POSTER_GRAD[n] || 'linear-gradient(135deg,#1b1e16,#3c4530)';
+    const onFail = (img, cb) => { if(!img) return; if(img.complete && img.naturalWidth===0) cb(); else img.addEventListener('error', cb, {once:true}); };
+
+    /* shared tester state */
+    const state = { wght:400, slnt:0, CASL:0, MONO:0, size:72, track:0, leading:1.05 };
+    const preview = document.querySelector('.tester-preview');
+    const apply = (el) => {
+        el.style.fontVariationSettings = `'wght' ${Math.round(state.wght)}, 'slnt' ${state.slnt}, 'CASL' ${state.CASL}, 'MONO' ${state.MONO}`;
+        el.style.fontSize = state.size + 'px';
+        el.style.letterSpacing = state.track + 'em';
+        el.style.lineHeight = state.leading;
+    };
+
+    /* 0) reveal */
+    const obs = new IntersectionObserver((es)=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('is-visible'); obs.unobserve(e.target);} }), {threshold:0.15});
+    document.querySelectorAll('.reveal').forEach((el,i)=>{ el.style.transitionDelay=`${(i%6)*0.07}s`; obs.observe(el); });
+
+    /* 1) SIGNATURE: image-filled kinetic hero (pan image + bend axes) */
+    const hero = document.querySelector('.hero');
+    const kinetic = document.querySelector('.kinetic');
+    const hud = document.querySelector('.hero-hud');
+    const fillTest = new Image();
+    fillTest.onerror = () => document.body.classList.add('no-fill');
+    fillTest.src = ASSET + '/ink.jpg';
+    if (hero && kinetic) {
+        const setFromPointer = (x,y) => {
+            const r = hero.getBoundingClientRect();
+            const px = clamp01((x-r.left)/r.width);
+            const py = clamp01((y-r.top)/r.height);
+            const w = Math.round(300 + px*700);
+            const s = Math.round(0 - py*15);
+            kinetic.style.fontVariationSettings = `'wght' ${w}, 'slnt' ${s}, 'CASL' 0, 'MONO' 0`;
+            kinetic.style.backgroundPosition = `${(20 + px*60).toFixed(1)}% ${(20 + py*60).toFixed(1)}%`;
+            if (hud) hud.textContent = `wght ${w} · slnt ${s}`;
+        };
+        hero.addEventListener('pointermove', e => setFromPointer(e.clientX, e.clientY));
+        setFromPointer(innerWidth*0.5, innerHeight*0.5);
+    }
+
+    /* 2) Poster composer: type-on-image, drag, restyle */
+    const stage = document.getElementById('stage');
+    if (stage) {
+        stage.style.backgroundImage = `url("${ASSET}/poster1.jpg"), ${gradFor('poster1.jpg')}`;
+        const txt = stage.querySelector('.stage-text');
+        document.querySelectorAll('.bg-thumb').forEach(t => {
+            t.style.backgroundImage = `url("${ASSET}/${t.dataset.bg}"), ${gradFor(t.dataset.bg)}`;
+            t.addEventListener('click', () => {
+                document.querySelectorAll('.bg-thumb.active').forEach(x=>x.classList.remove('active'));
+                t.classList.add('active');
+                stage.style.backgroundImage = `url("${ASSET}/${t.dataset.bg}"), ${gradFor(t.dataset.bg)}`;
+            });
+        });
+        const cw = document.querySelector('.compose-weight'), cwv = document.querySelector('.cv-w');
+        if (cw) cw.addEventListener('input', () => { txt.style.fontVariationSettings = `'wght' ${cw.value}`; if(cwv) cwv.textContent = cw.value; });
+        const cs = document.querySelector('.compose-size'), csv = document.querySelector('.cv-s');
+        if (cs) cs.addEventListener('input', () => { txt.style.fontSize = cs.value+'px'; if(csv) csv.textContent = cs.value; });
+        document.querySelectorAll('.swatch').forEach(s => s.addEventListener('click', () => { txt.style.color = s.dataset.color; }));
+        let d=false, ox=0, oy=0;
+        txt.addEventListener('pointerdown', e => { if(document.activeElement===txt) return; d=true; const r=txt.getBoundingClientRect(); ox=e.clientX-r.left; oy=e.clientY-r.top; txt.setPointerCapture(e.pointerId); });
+        txt.addEventListener('pointermove', e => { if(!d) return; const r=stage.getBoundingClientRect();
+            let x=e.clientX-r.left-ox, y=e.clientY-r.top-oy;
+            x=Math.max(0,Math.min(x, r.width-txt.offsetWidth)); y=Math.max(0,Math.min(y, r.height-txt.offsetHeight));
+            txt.style.left=x+'px'; txt.style.top=y+'px'; });
+        txt.addEventListener('pointerup', ()=> d=false);
+        const rnd = document.querySelector('.randomize');
+        if (rnd) rnd.addEventListener('click', () => { const r=stage.getBoundingClientRect();
+            txt.style.left=Math.random()*(r.width-txt.offsetWidth)+'px';
+            txt.style.top=Math.random()*(r.height-txt.offsetHeight)+'px';
+            const w=Math.round(300+Math.random()*700); txt.style.fontVariationSettings=`'wght' ${w}`;
+            if(cw){cw.value=w;} if(cwv){cwv.textContent=w;} });
+    }
+
+    /* 3) Before/after comparison slider */
+    const cmp = document.getElementById('compare');
+    if (cmp) {
+        const CG = ['linear-gradient(135deg,#2a2b28,#5a5b54)','linear-gradient(135deg,#23301c,#d6f25a 135%)'];
+        cmp.querySelectorAll('.compare-img').forEach((img,i)=> onFail(img, ()=>{ img.src=BLANK; img.style.background=CG[i%2]; }));
+        const setSplit = (p) => cmp.style.setProperty('--split', (p*100).toFixed(1)+'%');
+        const fromX = (cx) => { const r=cmp.getBoundingClientRect(); return clamp01((cx-r.left)/r.width); };
+        let d=false;
+        cmp.addEventListener('pointerdown', e=>{ d=true; cmp.setPointerCapture(e.pointerId); setSplit(fromX(e.clientX)); });
+        cmp.addEventListener('pointermove', e=>{ if(d) setSplit(fromX(e.clientX)); });
+        cmp.addEventListener('pointerup', ()=>d=false);
+        setSplit(0.5);
+    }
+
+    /* 4) Poster wall: drag-scroll + 3D tilt */
+    const wall = document.getElementById('wall-track');
+    if (wall) {
+        document.querySelectorAll('.poster').forEach((p,i)=>{
+            const img=p.querySelector('img');
+            onFail(img, ()=>{ p.classList.add('is-fallback'); p.style.background=gradFor('poster'+((i%4)+1)+'.jpg'); if(img) img.src=BLANK; });
+        });
+        let down=false, sx=0, ss=0;
+        wall.addEventListener('pointerdown', e=>{ down=true; sx=e.clientX; ss=wall.scrollLeft; });
+        wall.addEventListener('pointermove', e=>{ if(down) wall.scrollLeft = ss-(e.clientX-sx); });
+        addEventListener('pointerup', ()=> down=false);
+        wall.addEventListener('wheel', e=>{
+            if(Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;            // horizontal intent -> native
+            const max = wall.scrollWidth - wall.clientWidth;
+            if(max <= 1) return;                                            // nothing to scroll -> let page through
+            const atStart = wall.scrollLeft <= 0;
+            const atEnd = wall.scrollLeft >= max - 1;
+            if((e.deltaY > 0 && atEnd) || (e.deltaY < 0 && atStart)) return; // past the edge -> let page through
+            e.preventDefault();
+            wall.scrollLeft += e.deltaY;
+        }, {passive:false});
+        document.querySelectorAll('.poster').forEach(p => {
+            p.addEventListener('pointermove', e=>{ const r=p.getBoundingClientRect();
+                const rx=(((e.clientY-r.top)/r.height)-0.5)*-10;
+                const ry=(((e.clientX-r.left)/r.width)-0.5)*10;
+                p.style.transform=`perspective(800px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-6px)`; });
+            p.addEventListener('pointerleave', ()=> p.style.transform='');
+        });
+    }
+
+    /* 5) Type tester: sliders -> variable settings */
+    document.querySelectorAll('.axis-slider').forEach(sl => {
+        const key = sl.dataset.key;
+        sl.addEventListener('input', () => {
+            state[key] = parseFloat(sl.value);
+            const out = sl.parentElement.querySelector('.slider-val');
+            if (out) out.textContent = key==='track' ? state.track.toFixed(2)+'em'
+                : key==='leading' ? state.leading.toFixed(2)
+                : (key==='CASL'||key==='MONO') ? state[key].toFixed(2)
+                : Math.round(state[key]);
+            if (preview) apply(preview);
+        });
+    });
+    if (preview) apply(preview);
+
+    /* 6) Animate axes */
+    const playBtn = document.querySelector('.tester-play');
+    let playing=false, rafA=null;
+    if (playBtn && preview) playBtn.addEventListener('click', () => {
+        if (playing){ playing=false; cancelAnimationFrame(rafA); playBtn.textContent='Animate axes'; return; }
+        playing=true; playBtn.textContent='Stop';
+        const t0=performance.now();
+        const loop=(now)=>{ if(!playing) return; const t=(now-t0)/1000;
+            state.wght = 650 + Math.sin(t*1.1)*350;
+            state.slnt = Math.round(-7.5 + Math.sin(t*0.8)*7.5);
+            apply(preview);
+            const ws=document.querySelector('.axis-slider[data-key=wght]'); if(ws) ws.value=Math.round(state.wght);
+            const wv=ws&&ws.parentElement.querySelector('.slider-val'); if(wv) wv.textContent=Math.round(state.wght);
+            rafA=requestAnimationFrame(loop); };
+        rafA=requestAnimationFrame(loop);
+    });
+
+    /* 7) Copy CSS */
+    const copyBtn = document.querySelector('.tester-copy');
+    if (copyBtn) copyBtn.addEventListener('click', () => {
+        const css = `font-variation-settings: 'wght' ${Math.round(state.wght)}, 'slnt' ${state.slnt}, 'CASL' ${state.CASL}, 'MONO' ${state.MONO};\nfont-size: ${state.size}px;\nletter-spacing: ${state.track}em;\nline-height: ${state.leading};`;
+        if (navigator.clipboard) navigator.clipboard.writeText(css);
+        copyBtn.textContent='Copied ✓';
+        setTimeout(()=>copyBtn.textContent='Copy CSS', 1400);
+    });
+
+    /* 8) Pangram shuffle */
+    const SAMPLES = [
+        'The quick brown fox jumps over the lazy dog.',
+        'Pack my box with five dozen liquor jugs.',
+        'Sphinx of black quartz, judge my vow.',
+        'How vexingly quick daft zebras jump!',
+        'Waltz, bad nymph, for quick jigs vex.'
+    ];
+    let si=0;
+    const shuffleBtn = document.querySelector('.tester-shuffle');
+    if (shuffleBtn && preview) shuffleBtn.addEventListener('click', () => { si=(si+1)%SAMPLES.length; preview.textContent=SAMPLES[si]; });
+
+    /* 9) Glyph grid: click to inspect */
+    const glyphHero = document.querySelector('.glyph-hero');
+    const glyphCode = document.querySelector('.glyph-code');
+    const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789&@#?!%*{}<>§'.split('');
+    const grid = document.querySelector('.glyph-grid');
+    if (grid) GLYPHS.forEach((ch,idx) => {
+        const b = document.createElement('button');
+        b.className = 'glyph-cell' + (idx===0?' active':''); b.textContent = ch;
+        b.addEventListener('click', () => {
+            document.querySelectorAll('.glyph-cell.active').forEach(c=>c.classList.remove('active'));
+            b.classList.add('active');
+            if (glyphHero) glyphHero.textContent = ch;
+            if (glyphCode) glyphCode.textContent = 'U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4,'0');
+        });
+        grid.appendChild(b);
+    });
+
+    /* 10) Waterfall scrubber */
+    const wf = document.querySelector('.waterfall');
+    const wfTrack = document.querySelector('.wf-track');
+    if (wf && wfTrack) {
+        const handle = wfTrack.querySelector('.wf-handle');
+        const setScale = (p) => { wf.style.setProperty('--wf-scale', (0.6 + p*1.0).toFixed(2)); handle.style.left=(p*100)+'%'; };
+        const fromX = (cx)=>{ const r=wfTrack.getBoundingClientRect(); return clamp01((cx-r.left)/r.width); };
+        let d=false;
+        wfTrack.addEventListener('pointerdown', e=>{ d=true; wfTrack.setPointerCapture(e.pointerId); setScale(fromX(e.clientX)); });
+        wfTrack.addEventListener('pointermove', e=>{ if(d) setScale(fromX(e.clientX)); });
+        wfTrack.addEventListener('pointerup', ()=>d=false);
+        wfTrack.addEventListener('keydown', e=>{ let p=parseFloat(wf.style.getPropertyValue('--wf-scale')||1); p=(p-0.6)/1.0;
+            if(e.key==='ArrowRight')p=Math.min(1,p+0.05); else if(e.key==='ArrowLeft')p=Math.max(0,p-0.05); else return; e.preventDefault(); setScale(p); });
+        setScale(0.4);
+    }
+
+    /* 11) Axis demo chips */
+    const axisSample = document.querySelector('.axis-sample');
+    document.querySelectorAll('.axis-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+            document.querySelectorAll('.axis-chip.active').forEach(c=>c.classList.remove('active'));
+            chip.classList.add('active');
+            if (axisSample) axisSample.style.fontVariationSettings = chip.dataset.demo;
+        });
+    });
+
+    /* 12) Theme invert */
+    const themeBtn = document.querySelector('.theme-toggle');
+    if (themeBtn) themeBtn.addEventListener('click', () => {
+        document.body.classList.toggle('light');
+        themeBtn.textContent = document.body.classList.contains('light') ? 'Dark' : 'Light';
+    });
+});
+</script>
+</body>
+</html>
